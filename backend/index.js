@@ -6,43 +6,62 @@ const SpotifyWebApi = require('spotify-web-api-node');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(cors());
+// Allow requests from frontend
+app.use(cors({ origin: 'http://localhost:5173' }));
 app.use(express.json());
 
 // Initialize Spotify API client
+// NOTE: valid credentials are required in .env for this to work
 const spotifyApi = new SpotifyWebApi({
     clientId: process.env.SPOTIFY_CLIENT_ID,
-    clientSecret: process.env.SPOTIFY_CLIENT_SECRET
+    clientSecret: process.env.SPOTIFY_CLIENT_SECRET,
+    redirectUri: 'http://localhost:3000/callback'
 });
 
-// Function to retrieve an access token
-async function getAccessToken() {
+
+
+// Helper to check if credentials are set
+const hasCredentials = () => {
+    return process.env.SPOTIFY_CLIENT_ID &&
+        process.env.SPOTIFY_CLIENT_SECRET &&
+        process.env.SPOTIFY_CLIENT_ID !== 'your_client_id_here';
+};
+
+// Global access token for the app
+let appAccessToken = null;
+let tokenExpirationTime = 0;
+
+async function getAppAccessToken() {
+    if (appAccessToken && Date.now() < tokenExpirationTime) {
+        return appAccessToken;
+    }
+
     try {
         const data = await spotifyApi.clientCredentialsGrant();
-        console.log('The access token expires in ' + data.body['expires_in']);
-        console.log('The access token is ' + data.body['access_token']);
-        
-        // Save the access token so that it's used in future calls
-        spotifyApi.setAccessToken(data.body['access_token']);
+        appAccessToken = data.body['access_token'];
+        tokenExpirationTime = Date.now() + (data.body['expires_in'] * 1000) - 60000; // Log token validity, buffer 1 min
+
+        console.log('New App Access Token retrieved.');
+        spotifyApi.setAccessToken(appAccessToken);
+        return appAccessToken;
     } catch (err) {
-        console.log('Something went wrong when retrieving an access token', err);
+        console.error('Error retrieving App Access Token:', err);
+        throw err;
     }
 }
 
 // Initial token retrieval
-getAccessToken();
+getAppAccessToken().catch(err => console.error("Failed to initialize token:", err));
 
-// Refresh token periodically (slightly before expiration, e.g., every 50 minutes)
-setInterval(getAccessToken, 50 * 60 * 1000); 
 
-// Endpoint to get playlist tracks
+// Endpoint to get playlist tracks (Public Playlists)
 app.get('/api/playlist/:id', async (req, res) => {
     const playlistId = req.params.id;
-    
+
     try {
-        // Get tracks from the playlist
-        // We need to handle pagination if the playlist is long, 
-        // but for a first version let's get the first 100 tracks.
+        // Ensure we have a valid token
+        await getAppAccessToken();
+
         const data = await spotifyApi.getPlaylistTracks(playlistId, {
             offset: 0,
             limit: 100,
@@ -51,7 +70,6 @@ app.get('/api/playlist/:id', async (req, res) => {
 
         const tracks = data.body.items.map(item => {
             const track = item.track;
-            // Handle cases where track might be null (e.g. unavailable tracks)
             if (!track) return null;
 
             return {
@@ -69,6 +87,12 @@ app.get('/api/playlist/:id', async (req, res) => {
     }
 });
 
+
 app.listen(PORT, () => {
     console.log(`Server is running on port ${PORT}`);
+    if (!hasCredentials()) {
+        console.warn('WARNING: SPOTIFY_CLIENT_ID or SPOTIFY_CLIENT_SECRET are not set in .env');
+    } else {
+        console.log('Spotify credentials found. App is ready.');
+    }
 });

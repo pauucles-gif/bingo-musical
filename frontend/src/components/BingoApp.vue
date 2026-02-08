@@ -4,11 +4,12 @@
       <h1 class="text-3xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-green-500 to-blue-500">
         🎵 Bingo Musical 🎵
       </h1>
-      <p class="text-gray-600 mt-2">Genera cartons de bingo a partir de les teves playlists de Spotify!</p>
+      <p class="text-gray-600 mt-2">Genera cartons de bingo a partir de qualsevol playlist pública de Spotify!</p>
     </header>
 
     <main class="max-w-4xl mx-auto bg-white rounded-lg shadow-xl p-6">
-      <!-- Playlist Input -->
+      
+      <!-- Playlist Input Section -->
       <section class="mb-6 space-y-4">
         <div>
           <label for="playlistUrl" class="block text-sm font-medium text-gray-700 mb-1">Enllaç de la Playlist (Spotify)</label>
@@ -24,56 +25,69 @@
             <button 
               @click="fetchPlaylist" 
               :disabled="!playlistUrl || loading"
-              class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 disabled:opacity-50 transition-colors shadow-md"
+              class="bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 disabled:opacity-50 transition-colors shadow-md flex items-center justify-center min-w-[150px]"
             >
+              <span v-if="loading" class="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></span>
               {{ loading ? 'Carregant...' : 'Carregar Playlist' }}
             </button>
           </div>
-          <p v-if="error" class="text-red-500 text-sm mt-1">{{ error }}</p>
-        </div>
-
-        <!-- Grid Settings -->
-        <div v-if="tracks.length > 0" class="border-t pt-4">
-          <h2 class="text-lg font-semibold mb-3 text-gray-700">Configuració</h2>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Mida del Cartó</label>
-              <select v-model="gridSize" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border">
-                <option :value="3">3x3 (9 cançons)</option>
-                <option :value="4">4x4 (16 cançons)</option>
-                <option :value="5">5x5 (25 cançons)</option>
-              </select>
-            </div>
-            <div>
-              <label class="block text-sm font-medium text-gray-700 mb-1">Nombre de Cartons</label>
-              <input 
-                v-model.number="numCards" 
-                type="number" 
-                min="1" 
-                max="50" 
-                class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border"
-              />
-            </div>
-          </div>
-          
-          <div class="mt-4 flex flex-col sm:flex-row gap-3">
-             <button 
-              @click="generateCards" 
-              class="flex-1 bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors shadow-md font-medium"
-            >
-              Generar Cartons
-            </button>
-             <button 
-              v-if="generatedCards.length > 0"
-              @click="downloadPDF" 
-              class="flex-1 bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 transition-colors shadow-md font-medium flex items-center justify-center gap-2"
-            >
-              <span v-if="generatingPdf">Generant PDF...</span>
-              <span v-else>Descarregar PDF 📄</span>
-            </button>
-          </div>
+          <p v-if="error" class="text-red-500 text-sm mt-1 font-bold">{{ error }}</p>
+          <p class="text-xs text-gray-500 mt-2 flex items-center gap-1">
+            ℹ️ Assegura't que la playlist és <strong>Pública</strong> a Spotify.
+          </p>
         </div>
       </section>
+
+      <!-- Grid Settings -->
+      <div v-if="tracks.length > 0" class="border-t pt-4">
+        
+        <div class="flex items-center gap-4 mb-4 bg-green-50 p-3 rounded-lg border border-green-100">
+             <div class="text-2xl">✅</div>
+             <div>
+                 <p class="font-bold text-green-800">Playlist carregada correctament!</p>
+                 <p class="text-sm text-green-600">{{ tracks.length }} cançons disponibles.</p>
+             </div>
+        </div>
+
+        <h2 class="text-lg font-semibold mb-3 text-gray-700">Configuració</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Mida del Cartó</label>
+            <select v-model="gridSize" class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border">
+              <option :value="3">3x3 (9 cançons)</option>
+              <option :value="4">4x4 (16 cançons)</option>
+              <option :value="5">5x5 (25 cançons)</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium text-gray-700 mb-1">Nombre de Cartons</label>
+            <input 
+              v-model.number="numCards" 
+              type="number" 
+              min="1" 
+              max="50" 
+              class="w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 p-2 border"
+            />
+          </div>
+        </div>
+        
+        <div class="mt-4 flex flex-col sm:flex-row gap-3">
+            <button 
+            @click="generateCards" 
+            class="flex-1 bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors shadow-md font-medium"
+          >
+            Generar Cartons
+          </button>
+            <button 
+            v-if="generatedCards.length > 0"
+            @click="downloadPDF" 
+            class="flex-1 bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 transition-colors shadow-md font-medium flex items-center justify-center gap-2"
+          >
+            <span v-if="generatingPdf">Generant PDF...</span>
+            <span v-else>Descarregar PDF 📄</span>
+          </button>
+        </div>
+      </div>
 
       <!-- Preview Section -->
       <section v-if="generatedCards.length > 0" class="mt-8 border-t pt-6">
@@ -100,11 +114,11 @@
             >
               <!-- Song Info -->
               <div class="z-10 w-full h-full flex flex-col items-center justify-center p-1">
-                 <img v-if="track.albumCover" :src="track.albumCover" class="w-full h-auto object-cover opacity-20 absolute top-0 left-0 bottom-0 right-0" />
-                 <div class="relative z-20 bg-white/80 p-1 w-full h-full flex flex-col justify-center items-center">
+                  <img v-if="track.albumCover" :src="track.albumCover" class="w-full h-auto object-cover opacity-20 absolute top-0 left-0 bottom-0 right-0" />
+                  <div class="relative z-20 bg-white/80 p-1 w-full h-full flex flex-col justify-center items-center">
                     <p class="font-bold text-[0.6rem] sm:text-xs leading-tight line-clamp-2">{{ track.name }}</p>
                     <p class="text-[0.5rem] sm:text-[0.6rem] text-gray-600 line-clamp-1">{{ track.artist }}</p>
-                 </div>
+                  </div>
               </div>
             </div>
           </div>
@@ -147,11 +161,14 @@ const numCards = ref(10);
 const generatedCards = ref([]);
 const generatingPdf = ref(false);
 
-const backendUrl = 'http://localhost:3000'; // Make sure this matches your backend
+const backendUrl = 'http://localhost:3000';
 
 const extractPlaylistId = (url) => {
+  if (!url) return null;
   const match = url.match(/playlist\/([a-zA-Z0-9]+)/);
-  return match ? match[1] : null;
+  if (match) return match[1];
+  // Support raw ID if pasted
+  return url.length > 10 && !url.includes('/') ? url : null;
 };
 
 const fetchPlaylist = async () => {
@@ -176,7 +193,7 @@ const fetchPlaylist = async () => {
     }
   } catch (err) {
     console.error(err);
-    error.value = "Error al carregar la playlist. Comprova que el backend està funcionant.";
+    error.value = "Error al carregar la playlist. Comprova que el backend està funcionant i que la playlist és PÚBLICA.";
   } finally {
     loading.value = false;
   }
@@ -211,11 +228,6 @@ const downloadPDF = async () => {
   generatingPdf.value = true;
   const pdf = new jsPDF('p', 'mm', 'a4');
   const pdfWidth = pdf.internal.pageSize.getWidth();
-  const pdfHeight = pdf.internal.pageSize.getHeight();
-  
-  // We will generate the visual representation directly on a temporary div to capture it
-  // Or reuse the preview component logic. 
-  // For simplicity, let's render each card into the DOM, capture it, and add to PDF.
   
   // Create a temporary container off-screen
   const container = document.createElement('div');
@@ -229,8 +241,6 @@ const downloadPDF = async () => {
       // Clear container
       container.innerHTML = '';
       
-      // Clone the preview element structure manually or via Vue (harder outside template)
-      // We'll construct HTML string here for simplicity and reliability with html2canvas
       const card = generatedCards.value[i];
       const gridCells = card.map(track => `
         <div style="
@@ -280,10 +290,8 @@ const downloadPDF = async () => {
       const canvas = await html2canvas(container, { scale: 2, useCORS: true });
       const imgData = canvas.toDataURL('image/png');
       
-      if (i > 0 && i % 2 === 0) pdf.addPage(); // 2 cards per page? Or 1? Let's do 2 if they fit.
+      if (i > 0 && i % 2 === 0) pdf.addPage();
       
-      // A4 is 210 x 297 mm
-      // Let's fit 2 cards per page vertically
       const cardHeight = 130; 
       const cardWidth = 100;
       const x = (pdfWidth - cardWidth) / 2;
@@ -303,5 +311,5 @@ const downloadPDF = async () => {
 </script>
 
 <style>
-/* Custom styles if needed */
+/* Custom styles */
 </style>
